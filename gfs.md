@@ -30,8 +30,7 @@ freiwillige vierte auf ein weiteres Fach. Dass du in Klasse 7 bis 10 schon eine 
 Informatik oder IMP gehalten hast, spielt dagegen keine Rolle; nur das Thema muss neu sein
 (siehe Versicherung).
 
-Im Kurs sind je Halbjahr **höchstens zwei GFS** geplant, damit sie nicht in die
-Klausurwochen fallen. Wer früh wählt, hat mehr Auswahl beim Termin.
+Wer früh wählt, hat mehr Auswahl beim Termin.
 
 ## Anforderungen in Informatik
 
