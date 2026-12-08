@@ -1,0 +1,1029 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#18232d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="TrainFrogger">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>TrainFrogger</title>
+<meta name="claude:search" content="Browserspiel im Stil eines Frogger-Klons: Ein Frosch springt über sechs Bahngleise mit fahrenden Dampfloks, E-Loks, Dieselloks und ICE-Zügen zu den Seerosen im Teich. Gesteuert wird mit Pfeiltasten, WASD, Wischen oder Bildschirmknöpfen; es gibt Punkte, Leben, Zeit, Level, Münzen und Ton. Gebaut auf einem Canvas, nach einem Java-Spiel aus dem Informatikunterricht.">
+<style>
+/* VOICE: verspielt, aber sauber gesetzt, wie ein Automat im Bahnhof
+   IDEA: ein Stellwerkspult: dunkles Gehäuse, darin das Spielfeld als Bildschirm, darunter die Hebel
+   PICTURE: das Spiel selbst, groß, gleich unter dem Titel
+   COLOUR and TYPE: Gehäuse Schieferblau, Signalgelb als Akzent, Signalgrün und -rot für Zustände; Systemschrift (keine externen Schriften)
+   LAYOUT: Titel, Spielfeld, Bedienleiste, darunter drei kurze Spalten; unter 600px gestapelt mit Steuerkreuz */
+:root{color-scheme:light dark;
+  --bg:light-dark(#f3f4f1,#0e1419);--ink:light-dark(#18222b,#e6ecef);--muted:light-dark(#55636e,#9aabb6);
+  --cab:#18232d;--cab2:#22313d;--edge:#2f4250;--key:#ffcf3f;--go:#4fd17a;--stop:#ff5a46;
+  --font:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--font);overflow-x:clip}
+.wrap{max-width:1040px;margin:0 auto;padding:clamp(16px,3vw,36px) max(3vw,12px,env(safe-area-inset-right)) 40px max(3vw,12px,env(safe-area-inset-left))}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0 0 6px;letter-spacing:-.01em;text-wrap:balance}
+.lead{margin:0 0 18px;color:var(--muted);max-width:70ch}
+.cab{background:linear-gradient(180deg,var(--cab2),var(--cab));border:1px solid var(--edge);border-radius:18px;padding:clamp(8px,1.4vw,14px);
+  box-shadow:0 18px 40px -18px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.08)}
+.screen{position:relative;border-radius:10px;overflow:hidden;background:#000;aspect-ratio:960/624;box-shadow:inset 0 0 0 2px #0b1116;width:min(100%,calc((100svh - 40px) * 960 / 624));margin-inline:auto}
+.cab{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+/* Vollbild: echtes Vollbild (Android, iPad, Computer) und Ersatz für das iPhone sehen gleich aus */
+html.fullpage,html.fullpage body{overflow:hidden;overscroll-behavior:none}
+.cab.full{position:fixed;inset:0;z-index:2147483000;margin:0;border:0;border-radius:0;width:auto;height:auto;
+  padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));
+  display:flex;flex-direction:column;justify-content:center;align-items:center;overflow:hidden}
+.cab.full .screen{width:min(100%,calc((100vh - 90px) * 960 / 624));width:min(100%,calc((100dvh - 90px) * 960 / 624))}
+.cab.full .bar{width:min(100%,960px)}
+.cab.full .hint{display:none}
+@media (pointer:coarse){
+  .cab.full .screen{width:min(100%,calc((100vh - 290px) * 960 / 624));width:min(100%,calc((100dvh - 290px) * 960 / 624))}
+}
+@media (pointer:coarse) and (orientation:landscape){
+  .cab.full{display:grid;grid-template-columns:auto 208px;grid-template-rows:1fr auto;column-gap:14px;align-content:center;justify-content:center}
+  .cab.full .screen{grid-column:1;grid-row:1/span 2;align-self:center;
+    width:min(calc(100vw - 250px - env(safe-area-inset-left) - env(safe-area-inset-right)),calc((100vh - 20px) * 960 / 624));
+    width:min(calc(100vw - 250px - env(safe-area-inset-left) - env(safe-area-inset-right)),calc((100dvh - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * 960 / 624))}
+  .cab.full .pad{grid-column:2;grid-row:1;align-self:end;margin:0}
+  .cab.full .bar{grid-column:2;grid-row:2;width:auto;justify-content:center;flex-wrap:nowrap}
+  .cab.full #bNew,.cab.full .seg,.cab.full #bBox,.cab.full .bar .sp{display:none}
+  .cab.full .bar button{padding:0 12px}
+}
+canvas{display:block;width:100%;height:100%;touch-action:none;outline:none;cursor:pointer}
+canvas:focus-visible{box-shadow:inset 0 0 0 3px var(--key)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.bar .sp{flex:1}
+button{touch-action:manipulation;font:600 15px/1 var(--font);color:#e9f0f4;background:#2a3b48;border:1px solid #3c5262;border-radius:10px;min-height:44px;padding:0 14px;cursor:pointer}
+button:hover{background:#324757}button:focus-visible{outline:3px solid var(--key);outline-offset:2px}
+button[aria-pressed=true]{background:#3d5a2e;border-color:#5f8a47}
+.seg{display:inline-flex;border-radius:10px;overflow:hidden;border:1px solid #3c5262}
+.seg button{border:0;border-radius:0;border-right:1px solid #3c5262}.seg button:last-child{border-right:0}
+.seg button[aria-pressed=true]{background:var(--key);color:#1d1600}
+.pad{touch-action:none;display:none;grid-template-columns:repeat(3,64px);grid-template-rows:repeat(2,56px);gap:8px;justify-content:center;margin-top:12px}
+.pad button{font-size:0;padding:0;min-height:56px;background:#2a3b48}
+.pad button svg{width:26px;height:26px;fill:#e9f0f4}
+.pad .u{grid-column:2;grid-row:1}.pad .l{grid-column:1;grid-row:2}.pad .d{grid-column:2;grid-row:2}.pad .r{grid-column:3;grid-row:2}
+@media (pointer:coarse){.pad{display:grid}}
+.hint{display:none;margin:8px 0 0;color:#9aabb6;font-size:14px;text-align:center}
+@media (pointer:coarse) and (orientation:portrait){.hint{display:block}}
+.info{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(16px,3vw,32px);margin-top:28px}
+.info h2{font-size:19px;margin:0 0 6px}
+.info p,.info li{color:var(--muted);margin:0 0 6px}
+.info ul{margin:0;padding-left:18px}
+kbd{font:600 13px/1 ui-monospace,Menlo,Consolas,monospace;border:1px solid color-mix(in srgb,var(--ink) 25%,transparent);border-bottom-width:2px;border-radius:5px;padding:2px 5px}
+@media(max-width:720px){.info{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.bar .sp{display:none}.bar{justify-content:center}}
+footer{margin-top:32px;padding-top:14px;border-top:1px solid color-mix(in srgb,var(--ink) 15%,transparent);font-size:14px;color:var(--muted)}
+footer a{color:inherit}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <h1>TrainFrogger</h1>
+  <p class="lead">Bring den Frosch über sechs Gleise auf die Seerosen im Teich. Grundlage ist der Java-Code aus dem Informatik-Leistungskurs J1, Abschnitt 5.6 aus „Java will nur spielen“, hier umgesetzt in JavaScript.</p>
+
+  <section class="cab" aria-label="Spiel">
+    <div class="screen"><canvas id="c" tabindex="0" aria-label="Spielfeld TrainFrogger. Enter oder Antippen startet, Pfeiltasten springen."></canvas></div>
+    <div class="pad" id="pad">
+      <button class="u" data-dir="U" aria-label="hoch"><svg viewBox="0 0 24 24"><path d="M12 5l8 10H4z"/></svg></button>
+      <button class="l" data-dir="L" aria-label="links"><svg viewBox="0 0 24 24"><path d="M5 12l10-8v16z"/></svg></button>
+      <button class="d" data-dir="D" aria-label="runter"><svg viewBox="0 0 24 24"><path d="M12 19L4 9h16z"/></svg></button>
+      <button class="r" data-dir="R" aria-label="rechts"><svg viewBox="0 0 24 24"><path d="M19 12L9 20V4z"/></svg></button>
+    </div>
+    <p class="hint">Tipp: Handy quer halten, dann wird das Spielfeld größer.</p>
+    <div class="bar">
+      <button id="bNew">Neues Spiel</button>
+      <button id="bPause" aria-pressed="false">Pause</button>
+      <span class="seg" role="group" aria-label="Schwierigkeit">
+        <button data-lv="0" aria-pressed="false">Leicht</button><button data-lv="1" aria-pressed="true">Normal</button><button data-lv="2" aria-pressed="false">Schwer</button>
+      </span>
+      <span class="sp"></span>
+      <button id="bSound" aria-pressed="true">Ton</button>
+      <button id="bBox" aria-pressed="false">Hitboxen</button>
+      <button id="bFull">Vollbild</button>
+    </div>
+  </section>
+
+  <section class="info">
+    <div>
+      <h2>So spielst du</h2>
+      <ul>
+        <li><kbd>←</kbd> <kbd>↑</kbd> <kbd>→</kbd> <kbd>↓</kbd> oder <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>: springen</li>
+        <li>Am Handy: wischen oder die Pfeilknöpfe, Antippen springt nach vorn</li>
+        <li><kbd>P</kbd> Pause, <kbd>M</kbd> Ton, <kbd>H</kbd> Hitboxen, <kbd>N</kbd> neues Spiel</li>
+        <li>iPhone ohne Browserleisten: in Safari „Teilen“, dann „Zum Home-Bildschirm“</li>
+      </ul>
+    </div>
+    <div>
+      <h2>Punkte</h2>
+      <p>10 für jede neue Reihe, 50 und ein Zeitbonus für jede Seerose, 25 für jede Münze. Sind alle fünf Seerosen besetzt, gibt es 100 mal Level als Bonus, und die Züge werden schneller. Daneben ins Wasser kostet ein Leben. Der Rekord bleibt in deinem Browser gespeichert.</p>
+    </div>
+    <div>
+      <h2>Was dahintersteckt</h2>
+      <p>Sechzigmal pro Sekunde ein Spielschritt: alles bewegen, die Regeln prüfen, neu zeichnen. In Java drückt dafür ein Timer mit ActionListener einen unsichtbaren Knopf. Ob der Frosch eine Lok berührt, entscheidet ein Vergleich zweier Rechtecke; mit <kbd>H</kbd> siehst du sie.</p>
+    </div>
+  </section>
+  <footer><a href="https://www.schiller-offenburg.de/">Schiller-Gymnasium Offenburg</a> · <a href="https://www.schiller-offenburg.de/project/mint/">MINT am Schiller</a> · <a href="https://www.schiller-offenburg.de/impressum/">Impressum</a> · <a href="https://www.schiller-offenburg.de/datenschutzerklaerung/">Datenschutz</a>. Das Spiel speichert nur deinen Rekord in deinem Browser und überträgt nichts.</footer>
+</main>
+
+<script>
+/* Bilder des Spiels (PNG, eingebettet) */
+const IMG = /*IMG*/;
+</script>
+<script>
+{
+
+// ===================== Konstanten (wie in TrainFrogger.java) =====================
+const W = 960, TRACK_HEIGHT = 72, TRACK_NUMBER = 6, HUD_HEIGHT = 48;
+const H = HUD_HEIGHT + (TRACK_NUMBER + 2) * TRACK_HEIGHT;
+const START_ROW = TRACK_NUMBER + 1, HOP_X = 48, PADS = 5, PAD_SPACING = 192, TIME_MAX = 1800;
+const TITLE = 0, PLAYING = 1, DYING = 2, LEVEL_DONE = 3, GAME_OVER = 4, PAUSED = 5;
+const FONT = 'system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif';
+const MONO = 'ui-monospace,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace';
+const DIFFICULTY = [
+  {speed: 0.75, lives: 5, tolerance: 80, wagons: 0},
+  {speed: 1.0, lives: 3, tolerance: 56, wagons: 0},
+  {speed: 1.3, lives: 3, tolerance: 40, wagons: 1}];
+
+const rowTop = r => HUD_HEIGHT + r * TRACK_HEIGHT;
+const frogY = r => rowTop(r) + 16;
+const railY = t => rowTop(t + 1) + TRACK_HEIGHT - 12;
+const startX = () => W / 2 - 20;
+const padCenterX = i => W / 2 + (i - (PADS >> 1)) * PAD_SPACING;
+const rnd = n => Math.floor(Math.random() * n);
+
+const images = {};
+
+// ===================== Die Klassen aus dem Unterricht =====================
+class Vertex {
+  constructor(x, y) { this.x = x; this.y = y; }
+  addMod(v) { this.x += v.x; this.y += v.y; }
+  skalarMultMod(s) { this.x *= s; this.y *= s; }
+}
+
+class GeometricObject {
+  constructor(w, h, pos) { this.width = w; this.height = h; this.pos = pos; }
+  getWidth() { return this.width; }
+  getHeight() { return this.height; }
+  getPos() { return this.pos; }
+}
+
+class GeometricImage extends GeometricObject {
+  constructor(img, x, y) { super(img.width, img.height, new Vertex(x, y)); this.img = img; }
+  paintTo(g) { g.drawImage(this.img, Math.round(this.pos.x), Math.round(this.pos.y)); }
+}
+
+class MovableImage extends GeometricImage {
+  constructor(img, x, y, dx = 0, dy = 0) { super(img, x, y); this.deltaPos = new Vertex(dx, dy); }
+  getDeltaPos() { return this.deltaPos; }
+  setDeltaPos(v) { this.deltaPos = v; }
+  move() { this.pos.addMod(this.deltaPos); }
+  turn() { this.deltaPos.skalarMultMod(-1); }
+  isLeftOf(that) { return this.pos.x + this.width < that.pos.x; }
+  isAbove(that) { return this.pos.y + this.height < that.pos.y; }
+  touches(that) {
+    if (this.isLeftOf(that) || that.isLeftOf(this)) return false;
+    if (this.isAbove(that) || that.isAbove(this)) return false;
+    return true;
+  }
+}
+
+// ===================== Spielfiguren =====================
+class Frog extends MovableImage {
+  constructor(x, y) { super(images['frosch'], x, y); this.hopTicks = 0; this.visible = true; }
+  isHopping() { return this.hopTicks > 0; }
+  hop(dx, dy) {
+    if (this.isHopping()) return false;
+    this.setDeltaPos(new Vertex(dx / Frog.HOP_TICKS, dy / Frog.HOP_TICKS));
+    this.hopTicks = Frog.HOP_TICKS;
+    return true;
+  }
+  place(x, y) { this.pos.x = x; this.pos.y = y; this.setDeltaPos(new Vertex(0, 0)); this.hopTicks = 0; }
+  move() {
+    if (this.hopTicks > 0) {
+      super.move();
+      if (--this.hopTicks === 0) {
+        this.setDeltaPos(new Vertex(0, 0));
+        this.pos.x = Math.round(this.pos.x); this.pos.y = Math.round(this.pos.y);
+      }
+    }
+  }
+  paintTo(g) {
+    if (!this.visible) return;
+    const t = 1 - this.hopTicks / Frog.HOP_TICKS;
+    const lift = this.isHopping() ? Math.sin(Math.PI * t) : 0;
+    const cx = this.pos.x + this.width / 2, cy = this.pos.y + this.height / 2;
+    g.save();
+    g.globalAlpha = 0.35; g.fillStyle = '#000';
+    const sw = 30 - 8 * lift;
+    g.beginPath(); g.ellipse(cx, this.pos.y + this.height - 2, sw / 2, 4, 0, 0, Math.PI * 2); g.fill();
+    g.globalAlpha = 1;
+    g.translate(cx, cy - 12 * lift);
+    const s = 1 + 0.22 * lift; g.scale(s, s);
+    g.drawImage(this.img, -this.width / 2, -this.height / 2);
+    g.restore();
+  }
+}
+Frog.HOP_TICKS = 8;
+
+class Wagon extends MovableImage {
+  constructor(img, x, y, speed, track) {
+    super(img, x, y, speed, 0);
+    this.track = track; this.isLoco = false; this.steam = false; this.pantograph = false;
+    this.chimneyX = 0; this.wasVisible = false;
+  }
+}
+
+class Coin extends MovableImage {
+  constructor(x, y) { super(images['muenze'], x, y); this.angle = Math.random() * Math.PI; }
+  move() { this.angle += 0.09; }
+  paintTo(g) {
+    const sx = Math.max(0.12, Math.abs(Math.cos(this.angle)));
+    g.save();
+    g.translate(this.pos.x + this.width / 2, this.pos.y + this.height / 2 + Math.sin(this.angle * 2) * 2);
+    g.scale(sx, 1);
+    g.drawImage(this.img, -this.width / 2, -this.height / 2);
+    g.restore();
+  }
+}
+
+class Particle {
+  constructor(x, y, vx, vy, size, color, life) {
+    this.pos = new Vertex(x, y); this.vel = new Vertex(vx, vy);
+    this.size = size; this.color = color; this.life = life; this.maxLife = life;
+    this.grow = 0; this.gravity = 0; this.alpha = 1; this.text = null;
+  }
+  static text(text, x, y, color) { const p = new Particle(x, y, 0, -1.1, 22, color, 60); p.text = text; return p; }
+  update() { this.pos.addMod(this.vel); this.vel.y += this.gravity; this.size = Math.max(0, this.size + this.grow); this.life--; }
+  isDead() { return this.life <= 0; }
+  paintTo(g) {
+    const a = this.text ? Math.min(1, 2 * this.life / this.maxLife) : Math.max(0, this.life / this.maxLife);
+    g.globalAlpha = a * this.alpha;
+    if (this.text) {
+      g.font = `bold ${this.size}px ${FONT}`; g.textAlign = 'center';
+      g.fillStyle = 'rgba(0,0,0,.6)'; g.fillText(this.text, this.pos.x + 2, this.pos.y + 2);
+      g.fillStyle = this.color; g.fillText(this.text, this.pos.x, this.pos.y);
+      g.textAlign = 'left';
+    } else {
+      g.fillStyle = this.color;
+      g.beginPath(); g.arc(this.pos.x, this.pos.y, this.size / 2, 0, Math.PI * 2); g.fill();
+    }
+    g.globalAlpha = 1;
+  }
+}
+
+// ===================== Ton: selbst ausgerechnet, mit WebAudio =====================
+class Sound {
+  constructor() { this.on = true; this.ac = null; }
+  unlock() {
+    try {
+      if (!this.ac) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        this.ac = new AC();
+        this.master = this.ac.createGain(); this.master.gain.value = 0.32; this.master.connect(this.ac.destination);
+        const n = this.ac.sampleRate;               // eine Sekunde Rauschen auf Vorrat
+        this.noiseBuf = this.ac.createBuffer(1, n, n);
+        const d = this.noiseBuf.getChannelData(0);
+        for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+      }
+      if (this.ac.state === 'suspended') this.ac.resume().catch(() => {});
+    } catch (e) { this.ac = null; }
+  }
+  tone(at, f0, f1, ms, type, vol) {
+    const c = this.ac, t = c.currentTime + at, dur = ms / 1000;
+    const o = c.createOscillator(), g = c.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(f0, t);
+    if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.006);
+    g.gain.setValueAtTime(vol, t + Math.max(0.007, dur - 0.04));
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(this.master);
+    o.start(t); o.stop(t + dur + 0.02);
+    return at + dur;
+  }
+  noise(at, ms, vol) {
+    const c = this.ac, t = c.currentTime + at, dur = ms / 1000;
+    const s = c.createBufferSource(), g = c.createGain();
+    s.buffer = this.noiseBuf;
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    s.connect(g); g.connect(this.master); s.start(t); s.stop(t + dur);
+  }
+  seq(notes, type, vol) { let at = 0; for (const [f, ms] of notes) at = this.tone(at, f, f, ms, type, vol); }
+  play(name) {
+    if (!this.on || !this.ac) return;
+    try {
+      switch (name) {
+        case 'hop': this.tone(0, 330, 660, 70, 'square', 0.06); break;
+        case 'coin': this.seq([[988, 70], [1319, 220]], 'square', 0.07); break;
+        case 'goal': this.seq([[523, 80], [659, 80], [784, 80], [1047, 260]], 'triangle', 0.3); break;
+        case 'crash': this.tone(0, 160, 40, 380, 'square', 0.12); this.noise(0, 380, 0.35); break;
+        case 'splash': this.tone(0, 900, 200, 320, 'sine', 0.2); this.noise(0, 320, 0.2); break;
+        case 'horn':
+          this.tone(0, 311, 311, 260, 'sawtooth', 0.05); this.tone(0, 392, 392, 260, 'sawtooth', 0.05);
+          this.tone(0.26, 277, 277, 420, 'sawtooth', 0.05); this.tone(0.26, 349, 349, 420, 'sawtooth', 0.05); break;
+        case 'level': this.seq([[523, 110], [523, 110], [523, 110], [698, 420], [880, 140], [1047, 520]], 'square', 0.07); break;
+        case 'gameOver': { const e = this.seq([[392, 220], [330, 220], [262, 220]], 'triangle', 0.3); this.tone(0.66, 196, 150, 700, 'triangle', 0.3); break; }
+        case 'start': this.seq([[392, 90], [523, 90], [659, 90], [784, 200]], 'square', 0.06); break;
+      }
+    } catch (e) { /* ohne Ton weiter */ }
+  }
+}
+
+// ===================== Das Spiel =====================
+class TrainFrogger {
+  constructor(canvas) {
+    this.canvas = canvas;
+    this.g = canvas.getContext('2d');
+    this.maxSpeed = 2.4; this.minSpeed = 0.9; this.minSpace = 200; this.maxSpace = 520;
+    this.fillings = new Array(TRACK_NUMBER).fill(0);
+    this.trackSpeed = new Array(TRACK_NUMBER).fill(0);
+    this.warning = new Array(TRACK_NUMBER).fill(false);
+    this.padFilled = new Array(PADS).fill(false);
+    this.particles = [];
+    this.gos = [];
+    this.state = TITLE; this.stateBeforePause = PLAYING; this.stateTicks = 0; this.tick = 0;
+    this.score = 0; this.lives = 0; this.level = 1; this.timeLeft = TIME_MAX; this.furthest = 0; this.shake = 0;
+    this.highscore = TrainFrogger.loadRecord(); this.newRecord = false;
+    this.setDifficulty(1, false);
+    this.showHitboxes = false;
+    this.sound = new Sound();
+    this.frog = new Frog(startX(), frogY(START_ROW));
+    this.resize();
+    this.background = this.paintBackground();
+    this.vignette = this.paintVignette();
+    this.reset();
+    this.frog.visible = false;
+  }
+
+  setDifficulty(i, toTitle = true) {
+    const d = DIFFICULTY[i];
+    this.difficultyIndex = i; this.difficulty = d.speed; this.startLives = d.lives;
+    this.padTolerance = d.tolerance; this.extraWagons = d.wagons;
+    if (toTitle) this.showTitle();
+  }
+
+  resize() {
+    this.dpr = Math.min(2, window.devicePixelRatio || 1);
+    this.canvas.width = W * this.dpr; this.canvas.height = H * this.dpr;
+  }
+
+  frogRow() { return Math.floor((this.frog.pos.y - HUD_HEIGHT) / TRACK_HEIGHT); }
+  getFill(y) { return this.fillings[Math.floor((y - HUD_HEIGHT) / TRACK_HEIGHT) - 1]; }
+  speedFactor() { return this.difficulty * Math.min(2.2, 1 + 0.15 * (this.level - 1)); }
+
+  // ---------- Gleise mit Zügen füllen (Buch) ----------
+  addTracks() { for (let i = 0; i < TRACK_NUMBER; i++) this.addTrains(i); }
+
+  addTrains(trackNr) {
+    let speed = (this.minSpeed + Math.random() * (this.maxSpeed - this.minSpeed)) * this.speedFactor();
+    if (trackNr % 2 === 0) speed = -speed;
+    this.trackSpeed[trackNr] = speed;
+    let filled = 0;
+    while (filled < W + 300) {
+      filled = this.addTrain(trackNr, filled, speed);
+      filled += this.minSpace + rnd(this.maxSpace - this.minSpace);
+    }
+    this.fillings[trackNr] = filled;
+  }
+
+  addTrain(trackNr, x, speed) {
+    const right = speed > 0;
+    const wagons = rnd(2) + Math.min(2, this.extraWagons + Math.floor((this.level - 1) / 2));
+    const names = [];
+    const pick = (count, ...kinds) => { for (let i = 0; i < count; i++) names.push(kinds[rnd(kinds.length)]); };
+    let loco;
+    const kind = rnd(9);
+    if (kind < 2) { loco = 'dampflok'; pick(wagons + 1, 'wagen-personen', 'wagen-holz', 'wagen-kessel'); }
+    else if (kind < 4) { loco = 'e-lok'; pick(wagons + 1, 'wagen-personen', 'wagen-container'); }
+    else if (kind < 6) { loco = 'diesel'; pick(wagons + 1, 'wagen-container', 'wagen-kessel', 'wagen-holz'); }
+    else if (kind < 8) { loco = 'ice'; for (let i = 0; i < wagons; i++) names.push('ice-wagen'); names.push('ice*'); }
+    else { loco = 'lok'; pick(Math.min(1, wagons), 'wagen-personen'); }
+    names.unshift(loco);
+    const n = names.length;
+    for (let k = 0; k < n; k++) {
+      const i = right ? n - 1 - k : k;
+      let name = names[i];
+      const backwards = name.endsWith('*');
+      if (backwards) name = name.slice(0, -1);
+      const img = images[name + (right !== backwards ? '-r' : '')];
+      const w = new Wagon(img, x, railY(trackNr) + 1 - img.height, speed, trackNr);
+      if (i === 0) {
+        w.isLoco = true;
+        w.steam = name === 'dampflok' || name === 'lok';
+        w.pantograph = name === 'e-lok';
+        const chimney = name === 'lok' ? 16 : 17;
+        w.chimneyX = right ? w.width - chimney : chimney;
+      }
+      this.gos.push(w);
+      x += w.width;
+    }
+    return x;
+  }
+
+  addCoins() {
+    let count = Math.min(6, 2 + this.level);
+    const used = new Set();
+    while (count > 0) {
+      const row = 1 + rnd(TRACK_NUMBER), col = rnd(19) - 9;
+      if (!used.has(row + '/' + col)) {
+        used.add(row + '/' + col);
+        this.gos.push(new Coin(startX() + col * HOP_X + 10, rowTop(row) + 26));
+        count--;
+      }
+    }
+  }
+
+  // ---------- Spielablauf ----------
+  resetFrog() {
+    this.frog.place(startX(), frogY(START_ROW));
+    this.frog.visible = true;
+    this.timeLeft = TIME_MAX; this.furthest = 0;
+  }
+
+  reset() {
+    this.gos = [];
+    this.padFilled.fill(false);
+    this.addCoins();
+    this.addTracks();
+    this.gos.push(this.frog);
+    this.resetFrog();
+  }
+
+  newGame() {
+    this.score = 0; this.lives = this.startLives; this.level = 1; this.newRecord = false;
+    this.particles = [];
+    this.reset();
+    this.state = PLAYING;
+    this.sound.play('start');
+    ui.sync();
+  }
+
+  showTitle() {
+    this.level = 1; this.reset(); this.frog.visible = false; this.state = TITLE; ui.sync();
+  }
+
+  togglePause() {
+    if (this.state === PAUSED) this.state = this.stateBeforePause;
+    else if (this.state === PLAYING || this.state === DYING || this.state === LEVEL_DONE) {
+      this.stateBeforePause = this.state; this.state = PAUSED;
+    }
+    ui.sync();
+  }
+
+  hop(dir) {
+    if (this.state !== PLAYING) return;
+    const dx = dir === 'L' ? -HOP_X : dir === 'R' ? HOP_X : 0;
+    const dy = dir === 'U' ? -TRACK_HEIGHT : dir === 'D' ? TRACK_HEIGHT : 0;
+    const nx = this.frog.pos.x + dx, ny = this.frog.pos.y + dy;
+    if (nx < 0 || nx + this.frog.width > W || ny < HUD_HEIGHT || ny > frogY(START_ROW)) return;
+    if (this.frog.hop(dx, dy)) this.sound.play('hop');
+  }
+
+  // ---------- Ein Spielschritt ----------
+  doOnTick() {
+    this.tick++;
+    if (this.state === PAUSED) return;
+    for (const go of this.gos) go.move();      // MovablePanel.move()
+    this.doChecks();
+    this.updateEffects();
+  }
+
+  doChecks() {
+    this.warning.fill(false);
+    const collected = [];
+    const frog = this.frog;
+    for (const go of this.gos) {
+      if (go === frog) continue;
+      if (this.state === PLAYING && frog.visible && go.touches(frog)) {
+        if (go instanceof Coin) collected.push(go);
+        else this.frogDies('AUTSCH!', true);
+      }
+      if (go.deltaPos.x > 0 && go.pos.x > W) go.pos.addMod(new Vertex(-this.getFill(go.pos.y), 0));
+      else if (go.deltaPos.x < 0 && go.pos.x + go.width < 0) go.pos.addMod(new Vertex(this.getFill(go.pos.y), 0));
+      if (go instanceof Wagon) this.trainEffects(go);
+    }
+    for (const c of collected) {
+      this.gos.splice(this.gos.indexOf(c), 1);
+      this.score += 25;
+      this.sound.play('coin');
+      this.burst(c.pos.x + 10, c.pos.y + 10, 14, '#ffd73c', 2.5, 30);
+      this.particles.push(Particle.text('+25', c.pos.x + 10, c.pos.y - 4, '#ffe15a'));
+    }
+    if (this.state === PLAYING) this.checkFrog();
+  }
+
+  checkFrog() {
+    if (--this.timeLeft <= 0) { this.frogDies('ZEIT UM!', true); return; }
+    if (this.frog.isHopping()) return;
+    const row = this.frogRow(), rowsUp = START_ROW - row;
+    if (rowsUp > this.furthest) { this.score += 10 * (rowsUp - this.furthest); this.furthest = rowsUp; }
+    if (row === 0) this.reachPond();
+  }
+
+  reachPond() {
+    const cx = this.frog.pos.x + this.frog.width / 2;
+    let best = 0;
+    for (let i = 1; i < PADS; i++) if (Math.abs(padCenterX(i) - cx) < Math.abs(padCenterX(best) - cx)) best = i;
+    if (this.padFilled[best] || Math.abs(padCenterX(best) - cx) > this.padTolerance) { this.frogDies('PLATSCH!', false); return; }
+    this.padFilled[best] = true;
+    const points = 50 + Math.floor(this.timeLeft / 30);
+    this.score += points;
+    this.sound.play('goal');
+    const py = rowTop(0) + TRACK_HEIGHT / 2;
+    this.confetti(padCenterX(best), py, 40);
+    this.particles.push(Particle.text('+' + points, padCenterX(best), py - 18, '#aaff8c'));
+    if (this.padFilled.every(b => b)) this.levelDone(); else this.resetFrog();
+  }
+
+  frogDies(message, crash) {
+    this.state = DYING; this.stateTicks = 75; this.lives--;
+    this.frog.visible = false;
+    const x = this.frog.pos.x + 20, y = this.frog.pos.y + 20;
+    if (crash) {
+      this.shake = 18;
+      this.sound.play('crash');
+      this.burst(x, y, 34, '#46aa3c', 4.5, 45);
+      this.burst(x, y, 16, '#286e28', 3, 50);
+      this.smoke(x, y, 10);
+    } else {
+      this.sound.play('splash');
+      for (let i = 0; i < 36; i++) {
+        const a = Math.PI + Math.random() * Math.PI;
+        const p = new Particle(x, y, Math.cos(a) * 2.6 * Math.random(), Math.sin(a) * 4.5 * Math.random() - 1, 4 + Math.random() * 4, '#96d2ff', 40);
+        p.gravity = 0.22; this.particles.push(p);
+      }
+    }
+    this.particles.push(Particle.text(message, x, Math.max(y - 20, HUD_HEIGHT + 30), crash ? '#ff6e5a' : '#8cc8ff'));
+  }
+
+  levelDone() {
+    this.state = LEVEL_DONE; this.stateTicks = 200; this.frog.visible = false;
+    this.score += 100 * this.level;
+    this.sound.play('level');
+  }
+
+  gameOver() {
+    this.state = GAME_OVER;
+    if (this.score > this.highscore) { this.highscore = this.score; this.newRecord = true; TrainFrogger.saveRecord(this.score); }
+    this.sound.play('gameOver');
+    ui.sync();
+  }
+
+  updateEffects() {
+    for (const p of this.particles) p.update();
+    this.particles = this.particles.filter(p => !p.isDead());
+    if (this.shake > 0) this.shake--;
+    if (this.state === DYING && --this.stateTicks <= 0) {
+      if (this.lives <= 0) this.gameOver(); else { this.resetFrog(); this.state = PLAYING; }
+    } else if (this.state === LEVEL_DONE) {
+      this.stateTicks--;
+      if (this.stateTicks % 14 === 0) this.confetti(120 + Math.random() * (W - 240), 140 + Math.random() * 260, 46);
+      if (this.stateTicks <= 0) { this.level++; this.reset(); this.state = PLAYING; }
+    }
+  }
+
+  trainEffects(w) {
+    if (!w.isLoco) return;
+    const x = w.pos.x, visible = x < W && x + w.width > 0;
+    if (visible && w.steam && (this.tick + w.track) % 6 === 0) {
+      const p = new Particle(x + w.chimneyX, w.pos.y + 2, -w.deltaPos.x * 0.3 + Math.random() * 0.4 - 0.2, -0.6 - Math.random() * 0.5, 7, '#ebebeb', 55);
+      p.grow = 0.32; p.alpha = 0.67; this.particles.push(p);
+    }
+    if (visible && w.pantograph && Math.random() < 0.012) this.burst(x + w.width / 2, w.pos.y + 2, 6, '#beebff', 1.6, 14);
+    if (visible && !w.wasVisible && this.state === PLAYING && Math.random() < 0.18) this.sound.play('horn');
+    w.wasVisible = visible;
+    if (w.deltaPos.x < 0 && x > W && x < W + 280) this.warning[w.track] = true;
+    if (w.deltaPos.x > 0 && x + w.width < 0 && x + w.width > -280) this.warning[w.track] = true;
+  }
+
+  burst(x, y, count, color, speed, life) {
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * 2 * Math.PI, v = speed * (0.3 + Math.random());
+      const p = new Particle(x, y, Math.cos(a) * v, Math.sin(a) * v, 3 + Math.random() * 4, color, life);
+      p.gravity = 0.08; this.particles.push(p);
+    }
+  }
+
+  confetti(x, y, count) {
+    const colors = ['#ff5a5a', '#ffd23c', '#5adc78', '#5aaaff', '#dc78ff'];
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * 2 * Math.PI, v = 1.5 + Math.random() * 3.5;
+      const p = new Particle(x, y, Math.cos(a) * v, Math.sin(a) * v - 1.5, 4 + Math.random() * 3, colors[rnd(5)], 50 + rnd(30));
+      p.gravity = 0.09; this.particles.push(p);
+    }
+  }
+
+  smoke(x, y, count) {
+    for (let i = 0; i < count; i++) {
+      const p = new Particle(x, y, Math.random() * 2 - 1, -Math.random() * 1.2, 10, '#5a5a5a', 60);
+      p.grow = 0.5; p.alpha = 0.6; this.particles.push(p);
+    }
+  }
+
+  // ---------- Zeichnen ----------
+  paint() {
+    const g = this.g;
+    g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
+    const sx = this.shake > 0 ? rnd(this.shake + 1) - (this.shake >> 1) : 0;
+    const sy = this.shake > 0 ? rnd(this.shake + 1) - (this.shake >> 1) : 0;
+    g.save(); g.translate(sx, sy);
+    g.drawImage(this.background, 0, 0, W, H);
+    this.paintWater(g);
+    this.paintPads(g);
+    for (const go of this.gos) go.paintTo(g);
+    this.paintSignals(g);
+    for (const p of this.particles) p.paintTo(g);
+    if (this.showHitboxes) this.paintHitboxes(g);
+    g.restore();
+    g.drawImage(this.vignette, 0, 0, W, H);
+    this.paintHud(g);
+    if (this.state === TITLE) this.paintTitle(g);
+    else if (this.state === PAUSED) this.paintCenterBox(g, 'PAUSE', touchUI ? 'Pause-Knopf: weiter' : 'P drücken: weiter', ['#ffffff', '#a0c8ff']);
+    else if (this.state === LEVEL_DONE) this.paintCenterBox(g, `LEVEL ${this.level} GESCHAFFT!`, `+${100 * this.level} Bonus  ·  Die Züge werden schneller …`, ['#fff078', '#ffaa28']);
+    else if (this.state === GAME_OVER) this.paintGameOver(g);
+  }
+
+  paintWater(g) {
+    const top = rowTop(0) + 8;
+    g.strokeStyle = 'rgba(255,255,255,.22)'; g.lineWidth = 2; g.lineCap = 'round';
+    for (let i = 0; i < 26; i++) {
+      const x = ((i * 137 + this.tick * (0.3 + (i % 3) * 0.15)) % (W + 60)) - 30;
+      const y = top + 6 + (i * 23) % (TRACK_HEIGHT - 26);
+      g.beginPath(); g.ellipse(x + 11, y + 3, 11, 3, 0, Math.PI, 2 * Math.PI); g.stroke();
+    }
+  }
+
+  paintPads(g) {
+    const cy = rowTop(0) + TRACK_HEIGHT / 2 + 2;
+    const pie = (cx, cy, rx, ry, a0, a1, color) => {
+      g.fillStyle = color; g.beginPath(); g.moveTo(cx, cy);
+      g.ellipse(cx, cy, rx, ry, 0, a0 * Math.PI / 180, a1 * Math.PI / 180); g.closePath(); g.fill();
+    };
+    for (let i = 0; i < PADS; i++) {
+      const cx = padCenterX(i);
+      if (!this.padFilled[i] && (this.state === PLAYING || this.state === DYING)) {
+        const pulse = 0.5 + 0.5 * Math.sin(this.tick * 0.08 + i);
+        g.fillStyle = `rgba(255,255,160,${(40 + 60 * pulse) / 255})`;
+        g.beginPath(); g.ellipse(cx, cy, 34, 24, 0, 0, Math.PI * 2); g.fill();
+      }
+      pie(cx + 1, cy + 2, 29, 19, 20, 340, 'rgba(20,70,30,.47)');
+      pie(cx, cy - 1, 30, 19, 20, 340, '#3c963c');
+      pie(cx - 1, cy - 2, 23, 14, 30, 330, '#6ec85a');
+      g.strokeStyle = '#286e2d'; g.lineWidth = 1.2;
+      g.beginPath(); g.moveTo(cx, cy - 1); g.lineTo(cx - 18, cy - 9); g.moveTo(cx, cy - 1); g.lineTo(cx - 20, cy + 6);
+      g.moveTo(cx, cy - 1); g.lineTo(cx + 2, cy + 14); g.stroke();
+      if (this.padFilled[i]) g.drawImage(images['frosch'], cx - 20, cy - 24);
+    }
+  }
+
+  paintSignals(g) {
+    for (let t = 0; t < TRACK_NUMBER; t++) {
+      const x = this.trackSpeed[t] < 0 ? W - 16 : 6, y = rowTop(t + 1) + 14;
+      g.fillStyle = '#3c3c3c'; g.fillRect(x + 4, y + 22, 3, 22);
+      g.fillStyle = '#191919'; roundRect(g, x, y, 11, 24, 3); g.fill();
+      const warn = this.warning[t], blink = warn && Math.floor(this.tick / 6) % 2 === 0;
+      if (blink) {
+        const rg = g.createRadialGradient(x + 5.5, y + 5.5, 0, x + 5.5, y + 5.5, 22);
+        rg.addColorStop(0, 'rgba(255,60,40,.6)'); rg.addColorStop(1, 'rgba(255,60,40,0)');
+        g.fillStyle = rg; g.fillRect(x - 17, y - 17, 45, 45);
+      }
+      g.fillStyle = blink ? '#ff3c28' : '#501414'; circle(g, x + 5.5, y + 5.5, 3.5);
+      g.fillStyle = warn ? '#143c19' : '#46ff6e'; circle(g, x + 5.5, y + 17.5, 3.5);
+    }
+  }
+
+  paintHitboxes(g) {
+    g.lineWidth = 1.5;
+    for (const go of this.gos) {
+      const c = go === this.frog ? '60,255,60' : go instanceof Coin ? '255,220,0' : '255,60,60';
+      if (go !== this.frog && this.frog.visible && go.touches(this.frog)) {
+        g.fillStyle = `rgba(${c},.35)`; g.fillRect(go.pos.x, go.pos.y, go.width, go.height);
+      }
+      g.strokeStyle = `rgb(${c})`; g.strokeRect(Math.round(go.pos.x) + 0.5, Math.round(go.pos.y) + 0.5, go.width, go.height);
+    }
+    g.fillStyle = 'rgba(0,0,0,.66)'; roundRect(g, 8, H - 30, 440, 22, 6); g.fill();
+    g.fillStyle = '#fff'; g.font = `bold 13px ${MONO}`;
+    g.fillText('Hitboxen (H): touches() vergleicht diese Rechtecke', 16, H - 14);
+  }
+
+  paintHud(g) {
+    const hg = g.createLinearGradient(0, 0, 0, HUD_HEIGHT);
+    hg.addColorStop(0, '#16202c'); hg.addColorStop(1, '#0c121a');
+    g.fillStyle = hg; g.fillRect(0, 0, W, HUD_HEIGHT);
+    g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(0, HUD_HEIGHT - 1, W, 1);
+    g.font = `bold 11px ${FONT}`; g.fillStyle = '#96aabe';
+    g.fillText('PUNKTE', 16, 15); g.fillText('LEBEN', 170, 15); g.fillText('REKORD', W - 120, 15);
+    g.font = `bold 22px ${MONO}`; g.fillStyle = '#fff';
+    g.fillText(String(this.score).padStart(6, '0'), 16, 37);
+    g.fillStyle = '#ffd75a';
+    g.fillText(String(Math.max(this.highscore, this.score)).padStart(6, '0'), W - 120, 37);
+    for (let i = 0; i < this.lives; i++) g.drawImage(images['frosch'], 170 + i * 26, 18, 22, 22);
+    g.font = `bold 20px ${FONT}`; g.fillStyle = '#8ce678'; g.textAlign = 'center';
+    g.fillText('LEVEL ' + this.level, W / 2, 26); g.textAlign = 'left';
+    const bx = 330, bw = 300, f = this.timeLeft / TIME_MAX;
+    g.fillStyle = 'rgba(255,255,255,.14)'; roundRect(g, bx, 33, bw, 8, 4); g.fill();
+    let c = f > 0.5 ? '#5adc6e' : f > 0.25 ? '#fad23c' : '#fa503c';
+    if (f <= 0.2 && Math.floor(this.tick / 8) % 2 === 0 && this.state === PLAYING) c = '#ff9a8a';
+    g.fillStyle = c; roundRect(g, bx, 33, Math.max(0, bw * f), 8, 4); g.fill();
+    g.font = `bold 11px ${FONT}`; g.fillStyle = '#96aabe'; g.fillText('ZEIT', bx - 34, 41);
+    if (!this.sound.on) g.fillText('TON AUS', W - 210, 41);
+  }
+
+  paintTitle(g) {
+    g.fillStyle = 'rgba(5,12,20,.65)'; g.fillRect(0, HUD_HEIGHT, W, H - HUD_HEIGHT);
+    const bounce = Math.abs(Math.sin(this.tick * 0.07));
+    g.save(); g.translate(W / 2, 150 - bounce * 26); g.scale(2.2, 2.2 - 0.25 * (1 - bounce));
+    g.drawImage(images['frosch'], -20, -20); g.restore();
+    bigText(g, 'TRAIN FROGGER', 78, W / 2, 280, ['#c8ff6e', '#28be5a'], '#0a3214');
+    centered(g, 'Bring den Frosch über die Gleise zu den Seerosen!', 22, 322, '#ebf5eb');
+    g.fillStyle = 'rgba(255,255,255,.1)'; roundRect(g, W / 2 - 270, 350, 540, 128, 14); g.fill();
+    g.strokeStyle = 'rgba(255,255,255,.24)'; g.lineWidth = 1; roundRect(g, W / 2 - 270 + 0.5, 350.5, 540, 128, 14); g.stroke();
+    if (touchUI) {
+      centered(g, 'Wischen oder Pfeilknöpfe: springen', 18, 382, '#dce6f0');
+      centered(g, 'Antippen: ein Sprung nach vorn', 18, 412, '#dce6f0');
+    } else {
+      centered(g, 'Pfeiltasten oder W A S D:  springen', 18, 382, '#dce6f0');
+      centered(g, 'P: Pause    M: Ton    H: Hitboxen    N: neues Spiel', 18, 412, '#dce6f0');
+    }
+    centered(g, 'Alle fünf Seerosen besetzt: nächstes Level.  Münzen: +25', 16, 446, '#b4c8d7');
+    if (Math.floor(this.tick / 30) % 2 === 0) centered(g, touchUI ? 'Antippen zum Starten' : 'ENTER drücken oder klicken', 30, 530, '#ffe150');
+    centered(g, 'Rekord: ' + this.highscore, 16, 566, '#ffd75a');
+    centered(g, 'Informatik-LK J1  ·  nach „Java will nur spielen“, Abschnitt 5.6', 13, H - 14, '#a0afbe');
+  }
+
+  paintGameOver(g) {
+    g.fillStyle = 'rgba(10,0,0,.75)'; g.fillRect(0, HUD_HEIGHT, W, H - HUD_HEIGHT);
+    bigText(g, 'GAME OVER', 86, W / 2, 280, ['#ff9678', '#c81e1e'], '#3c0000');
+    centered(g, `Punkte: ${this.score}    Level: ${this.level}`, 26, 340, '#fff');
+    if (this.newRecord && Math.floor(this.tick / 15) % 2 === 0) centered(g, 'NEUER REKORD!', 34, 400, '#ffdc3c');
+    centered(g, touchUI ? 'Antippen: nochmal spielen' : 'ENTER: nochmal spielen', 22, 470, '#dce6f0');
+  }
+
+  paintCenterBox(g, title, sub, colors) {
+    g.fillStyle = 'rgba(0,0,0,.47)'; g.fillRect(0, 250, W, 150);
+    bigText(g, title, 56, W / 2, 330, colors, '#1e1400');
+    centered(g, sub, 20, 376, '#fff');
+  }
+
+  // ---------- Hintergrund, einmal vorab gemalt ----------
+  offscreen() {
+    const c = document.createElement('canvas');
+    c.width = W * this.dpr; c.height = H * this.dpr;
+    const g = c.getContext('2d'); g.scale(this.dpr, this.dpr);
+    return [c, g];
+  }
+
+  paintBackground() {
+    const [c, g] = this.offscreen();
+    const r = mulberry(7), ri = n => Math.floor(r() * n);
+    const rgb = (a, b, d) => `rgb(${a},${b},${d})`;
+    // Teich
+    const pt = rowTop(0);
+    let gr = g.createLinearGradient(0, pt, 0, pt + TRACK_HEIGHT);
+    gr.addColorStop(0, '#1c5c8c'); gr.addColorStop(1, '#2c8cbe');
+    g.fillStyle = gr; g.fillRect(0, pt, W, TRACK_HEIGHT);
+    g.fillStyle = '#467832'; g.fillRect(0, pt, W, 7);
+    for (let x = 0; x < W; x += 7) { g.fillStyle = rgb(60 + ri(40), 130 + ri(50), 50); g.fillRect(x, pt + 5, 3, 3 + ri(5)); }
+    g.lineWidth = 2.5;
+    for (let i = 0; i < 14; i++) {
+      const x = i < 7 ? 4 + i * 6 : W - 46 + (i - 7) * 6, h = 30 + ri(30);
+      g.strokeStyle = rgb(70 + ri(30), 120 + ri(40), 40);
+      g.beginPath(); g.moveTo(x, pt + TRACK_HEIGHT); g.lineTo(x + ri(7) - 3, pt + TRACK_HEIGHT - h); g.stroke();
+      g.fillStyle = '#6e4628'; roundRect(g, x - 2, pt + TRACK_HEIGHT - h - 8, 5, 12, 2); g.fill();
+    }
+    // Gleise
+    for (let t = 0; t < TRACK_NUMBER; t++) {
+      const top = rowTop(t + 1), rail = railY(t);
+      gr = g.createLinearGradient(0, top, 0, top + TRACK_HEIGHT);
+      gr.addColorStop(0, '#4e7034'); gr.addColorStop(1, '#3e5c2a');
+      g.fillStyle = gr; g.fillRect(0, top, W, TRACK_HEIGHT);
+      g.lineWidth = 1;
+      for (let i = 0; i < 500; i++) {
+        g.strokeStyle = rgb(55 + ri(45), 95 + ri(50), 35 + ri(20));
+        const x = ri(W), y = top + ri(TRACK_HEIGHT - 22);
+        g.beginPath(); g.moveTo(x, y); g.lineTo(x + ri(3) - 1, y - 3); g.stroke();
+      }
+      g.fillStyle = '#807668'; g.fillRect(0, rail - 8, W, top + TRACK_HEIGHT - rail + 7);
+      for (let i = 0; i < 2600; i++) {
+        const v = 80 + ri(100);
+        g.fillStyle = rgb(v + 10, v, v - 10);
+        g.fillRect(ri(W), rail - 8 + ri(top + TRACK_HEIGHT - rail + 7), 2, 2);
+      }
+      for (let x = 4; x < W; x += 22) {
+        g.fillStyle = '#5c3e26'; g.fillRect(x, rail + 3, 14, 6);
+        g.fillStyle = '#3c2818'; g.fillRect(x, rail + 7, 14, 2);
+      }
+      g.fillStyle = '#464a50'; g.fillRect(0, rail, W, 5);
+      g.fillStyle = '#aab0b8'; g.fillRect(0, rail, W, 2);
+      g.fillStyle = '#e6eaee'; g.fillRect(0, rail, W, 1);
+      g.fillStyle = '#282c30'; g.fillRect(0, top + 8, W, 1);
+      for (let x = 120 + (t * 37) % 80; x < W; x += 260) {
+        g.fillStyle = '#555a60'; g.fillRect(x, top + 2, 4, rail - top - 6); g.fillRect(x - 6, top + 6, 16, 3);
+      }
+      g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(0, top, W, 2);
+    }
+    // Startwiese
+    const mt = rowTop(START_ROW);
+    gr = g.createLinearGradient(0, mt, 0, mt + TRACK_HEIGHT);
+    gr.addColorStop(0, '#60a046'); gr.addColorStop(1, '#468232');
+    g.fillStyle = gr; g.fillRect(0, mt, W, TRACK_HEIGHT);
+    g.lineWidth = 1;
+    for (let i = 0; i < 900; i++) {
+      g.strokeStyle = rgb(70 + ri(60), 130 + ri(60), 40 + ri(30));
+      const x = ri(W), y = mt + 4 + ri(TRACK_HEIGHT - 4);
+      g.beginPath(); g.moveTo(x, y); g.lineTo(x + ri(5) - 2, y - 4 - ri(3)); g.stroke();
+    }
+    const flowers = ['#fff078', '#ffa0c8', '#ffffff', '#c8aaff'];
+    for (let i = 0; i < 60; i++) {
+      const x = ri(W), y = mt + 8 + ri(TRACK_HEIGHT - 14);
+      if (Math.abs(x - W / 2) > 40) {
+        g.fillStyle = flowers[ri(4)]; circle(g, x + 2.5, y + 2.5, 2.5);
+        g.fillStyle = '#ffd23c'; circle(g, x + 2.5, y + 2.5, 1.5);
+      }
+    }
+    for (const x of [8, 58, W - 98, W - 48]) {
+      g.fillStyle = 'rgba(0,0,0,.24)'; g.beginPath(); g.ellipse(x + 20, mt + TRACK_HEIGHT - 5, 24, 5, 0, 0, Math.PI * 2); g.fill();
+      g.drawImage(images['baum'], x, mt + TRACK_HEIGHT - 80);
+    }
+    return c;
+  }
+
+  paintVignette() {
+    const [c, g] = this.offscreen();
+    const rg = g.createRadialGradient(W / 2, H / 2, W * 0.72 * 0.55, W / 2, H / 2, W * 0.72);
+    rg.addColorStop(0, 'rgba(0,0,0,0)'); rg.addColorStop(1, 'rgba(0,0,0,.47)');
+    g.fillStyle = rg; g.fillRect(0, 0, W, H);
+    return c;
+  }
+
+  static loadRecord() { try { return parseInt(localStorage.getItem('trainfrogger-rekord') || '0', 10) || 0; } catch (e) { return 0; } }
+  static saveRecord(v) { try { localStorage.setItem('trainfrogger-rekord', String(v)); } catch (e) { /* ohne Speicher */ } }
+}
+
+// ===================== Zeichenhilfen =====================
+function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function circle(g, x, y, r) { g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); }
+function roundRect(g, x, y, w, h, r) {
+  g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r);
+  g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
+}
+function bigText(g, text, size, cx, base, stops, outline) {
+  g.font = `900 ${size}px ${FONT}`; g.textAlign = 'center'; g.lineJoin = 'round';
+  let s = size;
+  while (g.measureText(text).width > W - 60 && s > 20) { s -= 2; g.font = `900 ${s}px ${FONT}`; }
+  g.fillStyle = 'rgba(0,0,0,.47)'; g.fillText(text, cx + 5, base + 6);
+  g.lineWidth = s / 6; g.strokeStyle = outline; g.strokeText(text, cx, base);
+  const gr = g.createLinearGradient(0, base - s * 0.8, 0, base);
+  gr.addColorStop(0, stops[0]); gr.addColorStop(1, stops[1]);
+  g.fillStyle = gr; g.fillText(text, cx, base);
+  g.textAlign = 'left';
+}
+function centered(g, text, size, base, color) {
+  g.font = `bold ${size}px ${FONT}`; g.textAlign = 'center';
+  g.fillStyle = 'rgba(0,0,0,.6)'; g.fillText(text, W / 2 + 2, base + 2);
+  g.fillStyle = color; g.fillText(text, W / 2, base);
+  g.textAlign = 'left';
+}
+
+// ===================== Bedienung =====================
+const canvas = document.getElementById('c');
+const touchUI = window.matchMedia && matchMedia('(pointer:coarse)').matches;
+let game = null;
+
+const ui = {
+  sync() {
+    if (!game) return;
+    document.getElementById('bPause').setAttribute('aria-pressed', String(game.state === PAUSED));
+    document.getElementById('bSound').setAttribute('aria-pressed', String(game.sound.on));
+    document.getElementById('bBox').setAttribute('aria-pressed', String(game.showHitboxes));
+    for (const b of document.querySelectorAll('[data-lv]')) b.setAttribute('aria-pressed', String(+b.dataset.lv === game.difficultyIndex));
+  }
+};
+
+function startOrHop(dir) {
+  game.sound.unlock();
+  if (game.state === TITLE || game.state === GAME_OVER) game.newGame();
+  else if (game.state === PAUSED) game.togglePause();
+  else game.hop(dir);
+}
+
+const KEYS = {ArrowLeft: 'L', KeyA: 'L', ArrowRight: 'R', KeyD: 'R', ArrowUp: 'U', KeyW: 'U', ArrowDown: 'D', KeyS: 'D'};
+window.addEventListener('keydown', e => {
+  if (!game || e.altKey || e.ctrlKey || e.metaKey) return;
+  if (e.target.closest && e.target.closest('button') && (e.code === 'Enter' || e.code === 'Space')) return;
+  game.sound.unlock();
+  const dir = KEYS[e.code];
+  if (dir) { game.hop(dir); e.preventDefault(); return; }
+  switch (e.code) {
+    case 'Enter': case 'Space': case 'NumpadEnter':
+      if (game.state === TITLE || game.state === GAME_OVER) game.newGame();
+      e.preventDefault(); break;
+    case 'Escape': if (pseudoFull) { setFull(false); pseudoFull = false; break; } game.togglePause(); break;
+    case 'KeyP': game.togglePause(); break;
+    case 'KeyM': game.sound.on = !game.sound.on; ui.sync(); break;
+    case 'KeyH': game.showHitboxes = !game.showHitboxes; ui.sync(); break;
+    case 'KeyN': game.newGame(); break;
+  }
+});
+
+// Wischen auf dem Spielfeld, Antippen springt nach vorn
+let swipe = null;
+canvas.addEventListener('pointerdown', e => { swipe = {x: e.clientX, y: e.clientY}; canvas.focus({preventScroll: true}); e.preventDefault(); });
+canvas.addEventListener('pointerup', e => {
+  if (!swipe || !game) return;
+  const dx = e.clientX - swipe.x, dy = e.clientY - swipe.y; swipe = null;
+  if (Math.hypot(dx, dy) < 18) { startOrHop('U'); return; }
+  game.sound.unlock();
+  if (game.state !== PLAYING) { startOrHop('U'); return; }
+  game.hop(Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'L' : 'R') : (dy < 0 ? 'U' : 'D'));
+});
+canvas.addEventListener('pointercancel', () => { swipe = null; });
+
+for (const b of document.querySelectorAll('#pad button')) {
+  b.addEventListener('pointerdown', e => { e.preventDefault(); startOrHop(b.dataset.dir); });
+}
+document.getElementById('bNew').addEventListener('click', () => { game.sound.unlock(); game.newGame(); canvas.focus({preventScroll: true}); });
+document.getElementById('bPause').addEventListener('click', () => { game.togglePause(); canvas.focus({preventScroll: true}); });
+document.getElementById('bSound').addEventListener('click', () => { game.sound.unlock(); game.sound.on = !game.sound.on; ui.sync(); });
+document.getElementById('bBox').addEventListener('click', () => { game.showHitboxes = !game.showHitboxes; ui.sync(); });
+for (const b of document.querySelectorAll('[data-lv]')) {
+  b.addEventListener('click', () => { game.setDifficulty(+b.dataset.lv); canvas.focus({preventScroll: true}); });
+}
+// Vollbild: wo der Browser es kann (Android, iPad, Computer) echt, sonst (iPhone) füllt das Pult das Fenster
+const bFull = document.getElementById('bFull');
+const cab = document.querySelector('.cab');
+const fsRequest = cab.requestFullscreen || cab.webkitRequestFullscreen;
+const fsExit = document.exitFullscreen || document.webkitExitFullscreen;
+const fsElement = () => document.fullscreenElement || document.webkitFullscreenElement || null;
+let pseudoFull = false;
+function setFull(on) {
+  cab.classList.toggle('full', on);
+  document.documentElement.classList.toggle('fullpage', on);
+  bFull.textContent = on ? '✕' : 'Vollbild';
+  bFull.setAttribute('aria-label', on ? 'Vollbild beenden' : 'Vollbild');
+  canvas.focus({preventScroll: true});
+}
+function usePseudoFull() { pseudoFull = true; setFull(true); window.scrollTo(0, 0); }
+function onFullChange() { if (!pseudoFull) setFull(!!fsElement()); }
+function lockLandscape() {
+  if (screen.orientation && screen.orientation.lock && Math.min(screen.width, screen.height) < 600)
+    screen.orientation.lock('landscape').catch(() => {});
+}
+document.addEventListener('fullscreenchange', onFullChange);
+document.addEventListener('webkitfullscreenchange', onFullChange);
+document.addEventListener('webkitfullscreenerror', usePseudoFull);
+bFull.addEventListener('click', () => {
+  if (game) game.sound.unlock();
+  if (fsElement()) { fsExit.call(document); return; }
+  if (pseudoFull) { pseudoFull = false; setFull(false); return; }
+  if (!fsRequest) { usePseudoFull(); return; }
+  try {
+    const p = fsRequest.call(cab);
+    if (p && p.then) p.then(lockLandscape, usePseudoFull);
+  } catch (e) { usePseudoFull(); }
+});
+
+// Wie ControlledWindow: Ist die Seite nicht mehr im Blick, hält das Spiel an
+document.addEventListener('visibilitychange', () => { if (document.hidden && game && game.state === PLAYING) game.togglePause(); });
+window.addEventListener('blur', () => { if (game && game.state === PLAYING) game.togglePause(); });
+
+// ===================== Start: Bilder laden, dann der Takt =====================
+Promise.all(Object.entries(IMG).map(([name, src]) => new Promise((ok, fail) => {
+  const im = new Image(); im.onload = () => { images[name] = im; ok(); }; im.onerror = fail; im.src = src;
+}))).then(() => {
+  game = new TrainFrogger(canvas);
+  window.__game = game;
+  ui.sync();
+  const STEP = 1000 / 60;
+  let last = performance.now(), acc = 0;
+  const frame = now => {
+    acc += Math.min(250, now - last); last = now;
+    let n = 0;
+    while (acc >= STEP && n < 5) { game.doOnTick(); acc -= STEP; n++; }   // der Timer aus SimpleAnimation
+    if (n === 5) acc = 0;
+    game.paint();
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+  let rt = 0;
+  window.addEventListener('resize', () => {
+    clearTimeout(rt);
+    rt = setTimeout(() => {
+      const d = Math.min(2, window.devicePixelRatio || 1);
+      if (d !== game.dpr) { game.resize(); game.background = game.paintBackground(); game.vignette = game.paintVignette(); }
+    }, 200);
+  });
+});
+}
+</script>
+</body>
+</html>

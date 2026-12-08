@@ -1,0 +1,16 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "type": "java",
+            "name": "TrainFrogger starten",
+            "request": "launch",
+            "mainClass": "TrainFrogger",
+            "cwd": "${workspaceFolder}",
+            "classPaths": [
+                "$Auto",
+                "${workspaceFolder}/src"
+            ]
+        }
+    ]
+}

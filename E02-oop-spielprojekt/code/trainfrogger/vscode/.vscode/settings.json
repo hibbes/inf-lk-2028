@@ -1,0 +1,9 @@
+{
+    "java.project.sourcePaths": ["src"],
+    "java.project.outputPath": "bin",
+    "java.settings.url": ".vscode/java-settings.prefs",
+    "files.encoding": "utf8",
+    "files.exclude": {
+        "bin": true
+    }
+}
