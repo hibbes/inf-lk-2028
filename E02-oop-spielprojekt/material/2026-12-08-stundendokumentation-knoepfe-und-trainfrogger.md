@@ -33,7 +33,7 @@ Der Timer (Buch 5.4) lief nicht und entfällt. Damit ist E2 abgeschlossen; am Mi
 1. Öffne dein Projekt `spiel`. Fehlen dir `SimpleButton`, `MovableImage` oder die Bilder, nimm sie aus dem Gruppenordner KW50, Ordner `bewegung-fertig`.
 2. Bearbeite auf dem Blatt vom 02.12. **Aufgabe 3 a bis d**. In 3d schreibst du die Antwort zuerst selbst auf.
 3. Bearbeite **Aufgabe 4a**: Tipp `Counter2` ab, übersetze und schau im Dateimanager nach, welche `.class`-Datei neu dazugekommen ist.
-4. Wer die Kette vom Klick bis zum neuen Bild noch einmal sehen will: Die Präsentation „Wer ruft wen? Fenster, Panels und Figuren“ liegt unter `learn.schiller-offenburg.de/praesentationen/lk-wer-ruft-wen.html`.
+4. Die Präsentation „Wer ruft wen? Fenster, Panels und Figuren“ lief nicht in der Stunde. Sie zeigt die Kette vom Klick bis zum neuen Bild. Du schaust sie dir selbst in der Schmiede an (Startkarte der Lektion „Bewegung und Knöpfe“ in „E2 Das Spiel, Teil 3“) oder direkt unter `learn.schiller-offenburg.de/praesentationen/lk-wer-ruft-wen.html`.
 5. Hol dir das fertige Spiel: Die BlueJ-Fassung und die VS-Code-Fassung liegen im Messenger-Raum des Kurses, die Quelltexte im Kurs-Repo unter `E02-oop-spielprojekt/code/trainfrogger/`. Im Browser spielst du es unter `www.schiller-offenburg.de/spiele/trainfrogger/`. Starte es in BlueJ mit Rechtsklick auf `TrainFrogger`, dann `main`.
 6. Lies erst danach den Erwartungshorizont.
 :::
