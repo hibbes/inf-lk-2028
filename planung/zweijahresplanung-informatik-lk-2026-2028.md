@@ -133,7 +133,7 @@ Für die Planung heißt das: jede dieser Lücken ist eine eigene Einheit oder ei
 | 20.10.2026 | **Klausur 1** (zentraler Klausurenplan J1.1) | letzte Woche vor den Herbstferien, E1 muss am 08.10. abgeschlossen sein |
 | 26. bis 30.10.2026 | Herbstferien | KW44 fällt weg |
 | 18.11.2026 | Studieninformationstag J1 | Mi-Block entfällt, KW47 hat nur 4 Stunden |
-| 15.12.2026 | **Klausur 2** (zentraler Klausurenplan J1.1) | eine Woche nach Beginn von E3 |
+| 15.12.2026 | **Klausur 2** (zentraler Klausurenplan J1.1) | E3 beginnt am Mi 16.12., direkt nach der Klausur |
 | 20.01.2027 | **Notenschluss J1.1** | K2 am Di 15.12.2026, Rückgabe Di 12.01. |
 | 26.01.2027 | Halbjahreskonferenz J1 | |
 | 04. bis 09.02.2027 | Fastnachtsferien | KW05 und KW06 haben zusammen nur 6 Stunden |
@@ -164,7 +164,7 @@ Fastnachtstage. Eine J2-Studienfahrt ist in der Rechnung nicht enthalten.
 |---|---|---|---|---|---|
 | **E1 Java-Fundament** | KW38-41, 15.09. bis 08.10.2026 | 20 | Methoden, Typen, Strings, Arrays, Codeanalyse, Fehlersuche | | `lk-java-fundament` |
 | **E2 Objektorientierung und Spielprojekt** | KW42-49, 13.10. bis 03.12.2026 | 34 | Klassen, Vererbung, Polymorphie, UML, Collections, Spiel nach Panitz | K1 Di 20.10. | `lk-oop-spielprojekt` |
-| **E3 Daten und Codierung** | KW50-02, 08.12.2026 bis 14.01.2027 | 16 | Zweierkomplement, Festkomma, Textcodes, Huffman, LZW, RLE, Hash | K2 Di 15.12. | `lk-daten-codierung` |
+| **E3 Daten und Codierung** | KW51-02, 16.12.2026 bis 14.01.2027 | 16 | Zweierkomplement, Festkomma, Textcodes, Huffman, LZW, RLE, Hash | K2 Di 15.12. | `lk-daten-codierung` |
 | **E4 Rekursion** | KW03-06, 19.01. bis 11.02.2027 | 16 | Hanoi, Aufrufbaum, Divide and Conquer, Fraktale, Backtracking | | `lk-rekursion` |
 | **E5 Datenstrukturen und Sortieren** | KW07-15, 16.02. bis 15.04.2027 | 36 | Listen, Stack, Queue, Binärbaum, Suchen, Sortieren, O-Notation | K3 (Termin folgt) | `lk-datenstrukturen-sortieren` |
 | **E6 Graphen** | KW16-19, 20.04. bis 13.05.2027 | 18 | Adjazenz, BFS/DFS, Dijkstra, MST, P gegen NP, Greedy | | `lk-graphen` |
@@ -280,10 +280,10 @@ Hexadezimal, Textcodierungen (ASCII, Codepages, Unicode, Escapezeichen), Merkmal
 (Umkehrbarkeit, Präfixfreiheit, feste gegen variable Länge), Lauflängencodierung, Huffman-Baum
 bauen und decodieren (erster Kontakt mit einem Baum, Implementierung folgt in E5), LZW von Hand,
 Hashfunktionen als Konzept (Fingerprint, Integrität, ISBN-Prüfziffer; Kryptologie folgt in E11).
-Am Di 22.12. die hausübliche Weihnachtsstunde: ASCII-Weihnachtsbaum programmieren
+Am Do 17.12. die hausübliche Weihnachtsstunde (am Di 22.12. ist kein Unterricht): ASCII-Weihnachtsbaum programmieren
 (`Xmas2018`, `Weihnachtsbaum.java`), zugleich Vorgriff auf Rekursion.
 
-**Klausur 2 (Di 15.12.2026, KW51, zentraler Klausurenplan J1.1 vom 24.09.2026):** E2 komplett (UML, Vererbung, Polymorphie, Collections, Klasse implementieren, B1-Stil wie 2026) und aus E3 nur Zweierkomplement und Overflow aus KW50. Rückgabe Di 12.01., Notenschluss 20.01. Der Rest von E3 (Textcodierung, Kompression, Hash) geht als A-Teil in Klausur 3.
+**Klausur 2 (Di 15.12.2026, KW51, zentraler Klausurenplan J1.1 vom 24.09.2026):** E2 bis zu den Listen (UML, Vererbung, Polymorphie, abstrakte Klassen, Collections, Klasse implementieren, B1-Stil wie 2026); Knöpfe, Listener und Timer kommen nicht vor. Rückgabe Di 12.01., Notenschluss 20.01. E3 geht als A-Teil in Klausur 3.
 
 **XP-Edu `lk-daten-codierung`, 5 Lektionen:** (1) Zahlensysteme und Zweierkomplement (Zahl,
 Texteingabe mit Bitfolgen); (2) Rechnen mit endlicher Stellenzahl, Overflow, Festkomma (Zahl, Quiz);
@@ -547,9 +547,9 @@ Einheit nicht am Wetter hängt.
 | 47 | 16.11. | 4 | E2 | Fenster, Paintable, Bilder, Listen (Buch 3.3, 3.4, Kapitel 4); Mi Studieninformationstag |
 | 48 | 23.11. | 6 | E2 | Bewegung, Ereignisse, automatische Bewegung (Buch 5.1 bis 5.4) |
 | 49 | 30.11. | 4 | E2 | Maus und Tastatur, einfaches Spiel, Abschluss (Buch 5.5, 5.6) |
-| 50 | 07.12. | 6 | E3 | Di/Mi Zweierkomplement, Rechnen, Overflow, Festkomma, Hexadezimal; Do Wiederholung E2 für K2 |
-| 51 | 14.12. | 4 | E3 | **K2 Di 15.12.**; Do Textcodierung, Codemerkmale |
-| 52 | 21.12. | 2 | E3 | Di 22.12. Weihnachtsprogrammieren |
+| 50 | 07.12. | 6 | E2 | Di Knöpfe und Ereignisse, Abschluss des Spielprojekts „TrainFrogger“; Do Wiederholung E2 für K2 |
+| 51 | 14.12. | 4 | E3 | **K2 Di 15.12.**; Mi Zahlen im Rechner, Zweierkomplement, Einstieg Pseudocode; Do Festkomma, Weihnachtsstunde |
+| 52 | 21.12. | 2 | E3 | Di 22.12. kein Unterricht (Gottesdienst und Weihnachtsfeier) |
 | 53, 01 | | 0 | | Weihnachtsferien bis 08.01. |
 | 02 | 11.01.2027 | 4 | E3 | Di Rückgabe K2, Huffman, Lauflängencodierung; Do LZW, Hashfunktionen als Ausblick (Vertiefung in E11) |
 | 03 | 18.01. | 6 | E4 | Rekursionsbasis und -schritt, Fakultät, Fibonacci, Aufrufbaum, call stack |
@@ -625,7 +625,7 @@ Einheit nicht am Wetter hängt.
 | Nr. | Termin | Halbjahr | Stoff | Form |
 |---|---|---|---|---|
 | K1 | Di 20.10.2026 | J1.1 | E1 komplett; Einstieg Objekte offen (Entscheidung 07.10.) | 2 Std, A-Stil |
-| K2 | Di 15.12.2026 | J1.1 | E2 komplett (UML, Vererbung, Polymorphie, Collections, Klasse implementieren), dazu Zweierkomplement und Overflow | 2 Std, A-Stil plus B1 |
+| K2 | Di 15.12.2026 | J1.1 | E2 bis zu den Listen (UML, Vererbung, Polymorphie, abstrakte Klassen, Collections, Klasse implementieren) | 2 Std, A-Stil plus B1 |
 | K3 | folgt | J1.2 | E3 Codierung und Kompression als A-Teil, E4, E5 bis elementare Sortierverfahren | 2 Std |
 | K4 | folgt | J1.2 | E5 höhere Verfahren, E6, E7 bis Abfragen | 2 Std |
 | K5 | folgt | J2.1 | E9 | 2 Std, nach B3-Muster |
